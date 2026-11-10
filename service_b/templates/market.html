@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card">
+  <h2>🛒 Seller Agent 🤖 의 결과물 <span class="chip" style="background:var(--c-soft);color:var(--c)">💰 내 잔액 {{ w.balance }} coin</span></h2>
+  <p class="muted">구매하면 대금은 Escrow 에 묶이고, 결과물은 비밀값 t 로 암호화되어 전달됩니다. Seller 가 대금을 받으려고 서명을 제출하는 순간 t 가 공개됩니다.
+    결과물의 SHA-256 해시(commitment)는 미리 공개되어 받은 결과물이 진짜인지 확인할 수 있습니다.</p>
+  <table>
+    <tr><th></th><th>결과물</th><th>가격</th><th>commitment = SHA-256(결과물)</th><th>구매</th></tr>
+    {% for p in products %}
+    <tr>
+      <td style="font-size:22px">{{ p.icon }}</td>
+      <td><b>{{ p.name }}</b></td>
+      <td>{{ p.price }} coin</td>
+      <td><code>{{ hx(p.commitment, 12) }}</code></td>
+      <td style="white-space:nowrap">
+        <form method="post" action="/buy/{{ p.id }}" style="display:inline">
+          <button class="btn" id="buy-{{ p.id }}">구매 (단계별)</button></form>
+        <form method="post" action="/buy/{{ p.id }}" style="display:inline">
+          <input type="hidden" name="auto" value="1"><button class="btn ghost">한 번에 실행</button></form>
+        <form method="post" action="/buy/{{ p.id }}" style="display:inline">
+          <input type="hidden" name="mode" value="forged_R"><button class="btn warn" title="R 을 위조하는 악의적 Buyer">🕵️ 위조 R</button></form>
+      </td>
+    </tr>
+    {% endfor %}
+  </table>
+</div>
+{% endblock %}

@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ service.short }} · {{ service.title }}</title>
+<style>
+  :root { --c: {{ service.color }}; --c-soft: {{ service.soft }}; --ink: #1d2433; --muted: #5d6676;
+          --line: #e3e7ee; --bg: #f6f8fb; --ok: #14804a; --bad: #c62828; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: -apple-system, "Apple SD Gothic Neo", "Pretendard", "Segoe UI", sans-serif;
+         color: var(--ink); background: var(--bg); font-size: 15px; line-height: 1.55; }
+  header { background: var(--c); color: #fff; }
+  .bar { max-width: 1080px; margin: 0 auto; padding: 14px 20px; display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+  .brand { font-weight: 800; font-size: 19px; letter-spacing: -.3px; }
+  .brand small { font-weight: 500; opacity: .85; margin-left: 8px; font-size: 13px; }
+  nav a { color: #fff; text-decoration: none; margin-right: 14px; opacity: .9; font-weight: 600; }
+  nav a:hover { opacity: 1; text-decoration: underline; }
+  .spacer { flex: 1; }
+  .chip { background: rgba(255,255,255,.18); border-radius: 999px; padding: 5px 12px; font-size: 13px; }
+  .btn { display: inline-block; border: 0; border-radius: 8px; padding: 8px 14px; font-weight: 700; font-size: 14px;
+         cursor: pointer; text-decoration: none; background: var(--c); color: #fff; }
+  .btn.light { background: #fff; color: var(--c); }
+  .btn.ghost { background: transparent; color: var(--c); border: 1.5px solid var(--c); }
+  .btn.warn { background: var(--bad); }
+  .btn:disabled { opacity: .4; cursor: not-allowed; }
+  main { max-width: 1080px; margin: 0 auto; padding: 22px 20px 60px; }
+  .card { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; margin-bottom: 18px; }
+  .card h2 { margin: 0 0 12px; font-size: 18px; }
+  .card h3 { margin: 14px 0 8px; font-size: 15px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 18px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; white-space: nowrap; width: 1%; }
+  code, .mono { font-family: "SF Mono", Menlo, Consolas, monospace; font-size: 12.5px; word-break: break-all; }
+  .muted { color: var(--muted); }
+  .ok { color: var(--ok); font-weight: 700; }
+  .bad { color: var(--bad); font-weight: 700; }
+  .tag { display: inline-block; padding: 2px 8px; border-radius: 6px; font-size: 12px; font-weight: 700;
+         background: var(--c-soft); color: var(--c); }
+  .hero { background: var(--c-soft); border: 1px solid var(--line); border-left: 6px solid var(--c); }
+  .hero h1 { margin: 0 0 6px; font-size: 24px; }
+  .events li { font-size: 13px; margin-bottom: 4px; }
+  .events .k { font-family: Menlo, monospace; font-size: 12px; font-weight: 700; color: var(--c); }
+  textarea, input[type=text] { width: 100%; border: 1px solid var(--line); border-radius: 8px; padding: 10px; font: inherit; }
+  .lect { font-size: 12px; color: var(--muted); }
+  .flash { padding: 10px 14px; border-radius: 8px; margin-bottom: 14px; font-weight: 600; }
+  .flash.ok { background: #e8f6ee; } .flash.bad { background: #fdecec; }
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <div class="brand">{{ service.short }}<small>{{ service.title }}</small></div>
+    <nav>{% for href, label in service.nav %}<a href="{{ href }}">{{ label }}</a>{% endfor %}</nav>
+    <div class="spacer"></div>
+    <a class="btn light" href="{{ service.other_url }}">{{ service.other_label }} →</a>
+    {% if user %}
+      <span class="chip" id="whoami">👤 {{ user.preferred_username }}</span>
+      <a class="btn light" id="logout" href="{{ url_for('oidc.logout') }}">로그아웃</a>
+    {% else %}
+      <a class="btn light" id="login" href="{{ url_for('oidc.login') }}">로그인</a>
+    {% endif %}
+  </div>
+</header>
+<main>
+  {% with msgs = get_flashed_messages(with_categories=true) %}
+    {% for cat, m in msgs %}<div class="flash {{ cat }}">{{ m }}</div>{% endfor %}
+  {% endwith %}
+  {% block content %}{% endblock %}
+</main>
+</body>
+</html>

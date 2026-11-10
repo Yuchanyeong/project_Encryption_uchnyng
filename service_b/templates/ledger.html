@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card">
+  <h2>⛓️ Escrow (Ideal System) 공개 원장</h2>
+  <p class="muted">7강의 Ideal System / Blockchain 역할. 누구나 볼 수 있으며, Seller 가 대금을 받을 때 제출한 서명 (r, s) 가 여기 공개됩니다.</p>
+  <p><span class="tag">Escrow 잠금 {{ escrow.locked }} coin</span> <span class="tag">Seller Agent 잔액 {{ seller.balance }} coin</span></p>
+  <table>
+    <tr><th>시각</th><th>주문</th><th>이벤트</th><th>데이터</th></tr>
+    {% for x in ledger %}
+    <tr><td>{{ x.t }}</td><td>#{{ x.order }}</td>
+      <td><b class="{{ 'ok' if x.event == 'PAID' else ('bad' if x.event in ['REJECTED', 'ABORT'] else '') }}">{{ x.event }}</b></td>
+      <td><code>{% for k, v in x.data.items() %}{{ k }}={{ hx(v, 12) }}{% if not loop.last %}, {% endif %}{% endfor %}</code></td></tr>
+    {% else %}<tr><td colspan="4" class="muted">기록 없음</td></tr>{% endfor %}
+  </table>
+</div>
+{% endblock %}

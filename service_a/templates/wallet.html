@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card">
+  <h2>🔑 내 서명 키 <span class="tag">{{ C.name }}</span> <span class="lect">6강 p.19, p.24–25</span></h2>
+  <p class="muted">Keycloak 사용자(sub)마다 키 쌍을 하나씩 만듭니다. 개인키 d 는 서명에만 쓰이고, 공개키 Q 는 누구나 검증에 사용합니다.</p>
+  <table>
+    <tr><th>곡선</th><td>y² = x³ + 7 (mod p), p = 2²⁵⁶ − 2³² − 977</td></tr>
+    <tr><th>G (base point)</th><td><code>x={{ hx(C.G[0]) }}<br>y={{ hx(C.G[1]) }}</code></td></tr>
+    <tr><th>n (G 의 order)</th><td><code>{{ hx(C.n) }}</code></td></tr>
+    <tr><th>개인키 d ∈ [1, n−1]</th><td><code>{{ hx(d, 4) }}</code> <span class="muted">(일부만 표시, 256 bit)</span></td></tr>
+    <tr><th>공개키 Q = d·G</th><td><code>{{ Q_hex }}</code><br><span class="lect">04 ‖ x (32 byte) ‖ y (32 byte), 비압축 형식</span></td></tr>
+    <tr><th>안전성</th><td>Q 와 G 로부터 d 를 구하는 ECDLP: Pollard's Rho 로 약 2¹²⁸ 연산 (6강 p.25)</td></tr>
+  </table>
+  <p class="lect" style="margin-top:12px">⚠️ 실습용 단순화: 개인키를 서버 메모리에 보관합니다. 실제 서비스라면 개인키는 사용자 기기(브라우저·지갑)에만 두고 서버는 공개키만 알아야 부인방지가 성립합니다.</p>
+</div>
+{% endblock %}

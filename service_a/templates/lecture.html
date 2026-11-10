@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card">
+  <h2>📘 6강 ECDSA 수치 예제 재현 <span class="tag">{{ T.name }}</span> <span class="lect">6강 p.17–21</span></h2>
+  <p class="muted">게시판과 같은 코드(common/ecdsa.py)에 교재의 작은 곡선을 넣어 계산한 결과입니다.</p>
+  <h3>Global Domain Parameters</h3>
+  <p>y² = x³ + x + 1 (mod 23),  G = {{ pt(T.G) }},  n = {{ T.n }}</p>
+  <table>
+    <tr>{% for i, P in multiples %}<th>{{ i }}G</th>{% endfor %}</tr>
+    <tr>{% for i, P in multiples %}<td><code>{{ pt(P) }}</code></td>{% endfor %}</tr>
+  </table>
+</div>
+<div class="grid">
+  <div class="card">
+    <h2>KeyGen · Sign</h2>
+    <table>
+      <tr><th>d</th><td>{{ d }}</td></tr>
+      <tr><th>Q = dG</th><td>{{ pt(Q) }}</td></tr>
+      <tr><th>k</th><td>{{ sig.k }}</td></tr>
+      <tr><th>kG</th><td>{{ pt(sig.kG) }}</td></tr>
+      <tr><th>r = x mod n</th><td>{{ sig.r }}</td></tr>
+      <tr><th>k⁻¹ mod n</th><td>{{ sig.k_inv }}</td></tr>
+      <tr><th>e</th><td>101 (≡ {{ sig.e }} mod 7)</td></tr>
+      <tr><th>s = k⁻¹(e + dr) mod n</th><td><b>{{ sig.s }}</b> → 서명 ({{ sig.r }}, {{ sig.s }})</td></tr>
+    </table>
+  </div>
+  <div class="card">
+    <h2>Verify</h2>
+    <table>
+      <tr><th>w = s⁻¹ mod n</th><td>{{ ver.w }}</td></tr>
+      <tr><th>u₁ = e·w mod n</th><td>{{ ver.u1 }} <span class="lect">(101·4 = 404 ≡ 5)</span></td></tr>
+      <tr><th>u₂ = r·w mod n</th><td>{{ ver.u2 }} <span class="lect">(6·4 = 24 ≡ 3)</span></td></tr>
+      <tr><th>X = u₁G + u₂Q</th><td><b>{{ pt(ver.X) }}</b> = 3G = kG</td></tr>
+      <tr><th>v = x₁ mod n</th><td>{{ ver.v }} = r → <span class="ok">Verified</span></td></tr>
+    </table>
+    <p class="lect">교재 p.21 은 404 mod 7 을 6 으로 계산해 X = 4G = (13,7) 로 적었지만, 올바른 값은 5 이고 X = (13,16) 입니다.
+      두 점은 x 좌표가 같아서 v = 6 이라는 결론은 같습니다.</p>
+  </div>
+</div>
+{% endblock %}

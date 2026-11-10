@@ -1,0 +1,10 @@
+# 실행 환경 / 바이너리
+.venv/
+keycloak-server/
+logs/
+__pycache__/
+*.pyc
+.DS_Store
+
+# 강의 자료 (저작권, 비공개)
+docs/*.pdf

@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card">
+  <h2>📦 내 주문</h2>
+  <table>
+    <tr><th>#</th><th>결과물</th><th>가격</th><th>진행</th><th>상태</th><th>시각</th></tr>
+    {% for o in orders %}
+    <tr><td>{{ o.id }}</td><td><a href="/orders/{{ o.id }}">{{ o.product.icon }} {{ o.product.name }}</a>
+      {% if o.mode == 'forged_R' %}<span class="tag" style="background:#fdecec;color:#c62828">위조 R</span>{% endif %}</td>
+      <td>{{ o.product.price }}</td><td>{{ o.step }}/7</td>
+      <td>{% if o.status == '완료' %}<span class="ok">{{ o.status }}</span>{% elif o.status == '진행 중' %}{{ o.status }}{% else %}<span class="bad">{{ o.status }}</span>{% endif %}</td>
+      <td>{{ o.created }}</td></tr>
+    {% else %}<tr><td colspan="6" class="muted">주문이 없습니다. <a href="/market">마켓</a>에서 구매해 보세요.</td></tr>{% endfor %}
+  </table>
+</div>
+{% endblock %}

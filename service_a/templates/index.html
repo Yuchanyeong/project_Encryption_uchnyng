@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card hero">
+  <h1>Service A · ECDSA 서명 게시판</h1>
+  <p style="margin:0">Keycloak SSO 로 로그인한 사용자가 글을 쓰면, 작성자 고유의 <b>secp256k1 개인키로 ECDSA 서명</b>을 붙여 저장합니다.
+  누구나 작성자의 공개키로 서명을 검증할 수 있고, 저장된 글이 한 글자라도 바뀌면 검증이 실패합니다. <span class="lect">(6강 Applied Elliptic Curve)</span></p>
+  <p style="margin:12px 0 0">
+    <a class="btn" href="/board">서명 게시판 ({{ n_posts }}개 글, 내 글 {{ n_mine }}개)</a>
+    <a class="btn ghost" href="/wallet">내 서명 키 보기</a>
+    <a class="btn ghost" href="http://localhost:5002/">서비스 B 로 이동 (SSO 확인)</a>
+  </p>
+</div>
+{% include "_sso_panel.html" %}
+{% endblock %}

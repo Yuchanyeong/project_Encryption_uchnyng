@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+{% block content %}
+{% set L = o.log %}
+<div class="card hero">
+  <h1>주문 #{{ o.id }} · {{ o.product.icon }} {{ o.product.name }}
+    {% if o.mode == 'forged_R' %}<span class="tag" style="background:#fdecec;color:#c62828">악의적 Buyer: R 위조</span>{% endif %}</h1>
+  <p style="margin:0">상태: <b id="order-status" class="{{ 'ok' if o.status == '완료' else ('' if o.status == '진행 중' else 'bad') }}">{{ o.status }}</b>
+    · 진행 {{ o.step }}/7 · 가격 {{ o.product.price }} coin · 내 잔액 {{ w.balance }} coin</p>
+  <p style="margin:12px 0 0">
+    {% if o.status == '진행 중' and o.step < 7 %}
+      <form method="post" action="/orders/{{ o.id }}/next" style="display:inline">
+        <button class="btn" id="next-step">▶ 다음 단계: {{ steps[o.step][1] }} ({{ steps[o.step][2] }})</button></form>
+    {% endif %}
+    {% if 'presign' in L and o.step < 6 and o.status == '진행 중' %}
+      <form method="post" action="/orders/{{ o.id }}/cheat" style="display:inline">
+        <button class="btn warn" id="cheat">🕵️ Seller 가 t 없이 ŝ 를 Escrow 에 제출해 보기</button></form>
+    {% endif %}
+    {% if o.step >= 1 and o.step < 6 and o.status != '환불됨' and o.status != '완료' %}
+      <form method="post" action="/orders/{{ o.id }}/refund" style="display:inline">
+        <button class="btn ghost">⏱ 타임아웃 환불</button></form>
+    {% endif %}
+  </p>
+</div>
+
+<div class="card">
+  <h2>진행 단계</h2>
+  <table>
+    <tr><th>#</th><th>단계</th><th>주체</th><th>근거</th><th>상태</th></tr>
+    {% for n, name, who, ref in steps %}
+    <tr><td>{{ n }}</td><td><a href="#step{{ n }}">{{ name }}</a></td><td>{{ who }}</td><td class="lect">{{ ref }}</td>
+      <td>{% if o.step >= n %}<span class="ok">완료</span>{% elif o.step + 1 == n and o.status == '진행 중' %}<b>다음</b>{% else %}<span class="muted">-</span>{% endif %}</td></tr>
+    {% endfor %}
+  </table>
+</div>
+
+{% if o.step >= 1 %}
+<div class="card" id="step1"><h2>① Escrow 예치 <span class="tag">Buyer → Escrow</span> <span class="lect">7강 p.8</span></h2>
+  <table><tr><th>예치 금액</th><td>{{ o.product.price }} coin (Escrow 에 잠김)</td></tr>
+    <tr><th>지급 조건</th><td>"Once a valid signature is submitted, the payment is automatically transferred to the designated recipient."</td></tr>
+    <tr><th>서명할 메시지 m</th><td><code>{{ o.m }}</code></td></tr>
+    <tr><th>Buyer 공개키 Q = dG</th><td><code>{{ ph(o.Q) }}</code></td></tr></table></div>
+{% endif %}
+
+{% if o.step >= 2 %}
+<div class="card" id="step2"><h2>② Setup <span class="tag">Seller → Buyer : T</span> <span class="tag">Buyer → Seller : Q, m</span> <span class="lect">7강 p.16</span></h2>
+  <table><tr><th>Seller witness t</th><td class="muted">Seller 만 아는 비밀 (결과물 암호화 키의 재료)</td></tr>
+    <tr><th>Statement T = t·G</th><td><code>{{ ph(L.T) }}</code></td></tr>
+    <tr><th>e = H(m) mod n</th><td><code>{{ hx(L.e) }}</code></td></tr></table></div>
+{% endif %}
+
+{% if o.step >= 3 %}
+{% set ps = L.presign %}
+<div class="card" id="step3"><h2>③ PreSign <span class="tag">Buyer</span> <span class="tag">Buyer → Seller : ŝ, R, K, π_DLEQ</span> <span class="lect">7강 p.17, p.19</span></h2>
+  <table><tr><th>k</th><td class="muted">Buyer 의 비밀 난수 (매번 새로)</td></tr>
+    <tr><th>R = k·T = (kt)G</th><td><code>{{ ph(ps.R) }}</code> {% if o.mode == 'forged_R' %}<span class="bad">← 위조됨 (kT 가 아님)</span>{% endif %}</td></tr>
+    <tr><th>r = x_R mod n</th><td><code>{{ hx(ps.r) }}</code></td></tr>
+    <tr><th>ŝ = k⁻¹(e + r·d) mod n</th><td><code>{{ hx(ps.s_hat) }}</code> <span class="lect">← pre-signature (불완전한 서명)</span></td></tr>
+    <tr><th>K = k·G</th><td><code>{{ ph(ps.K) }}</code></td></tr>
+    <tr><th>π_DLEQ (c, z)</th><td><code>c={{ hx(ps.proof.c) }}, z={{ hx(ps.proof.z) }}</code><br>
+      <span class="lect">K = kG 와 R = kT 가 같은 k 로 만들어졌다는 증명 (Chaum–Pedersen)</span></td></tr></table></div>
+{% endif %}
+
+{% if L.cheat %}
+<div class="card" id="cheat-result" style="border-color:#c62828"><h2 class="bad">🕵️ 공격 시도: Seller 가 ŝ 를 그대로 제출</h2>
+  <table><tr><th>Escrow 의 ECDSA 검증</th><td>u₁G + u₂Q 의 x mod n = <code>{{ hx(L.cheat.v) }}</code> ≠ r = <code>{{ hx(L.cheat.r) }}</code></td></tr>
+    <tr><th>결과</th><td class="bad">❌ 거부 — pre-signature 는 유효한 서명이 아니므로 t 로 완성하지 않으면 대금을 받을 수 없음</td></tr></table></div>
+{% endif %}
+
+{% if o.step >= 4 %}
+{% set pv = L.preverify %}
+<div class="card" id="step4"><h2>④ PreVerify <span class="tag">Seller</span> {% if L.cipher %}<span class="tag">Seller → Buyer : Enc_t(결과물)</span>{% endif %} <span class="lect">7강 p.10, p.18</span></h2>
+  <table>
+    <tr><th>ŝ·K</th><td><code>{{ ph(pv.lhs) }}</code></td></tr>
+    <tr><th>e·G + r·Q</th><td><code>{{ ph(pv.rhs) }}</code></td></tr>
+    {% for k, v in pv.checks.items() %}
+    <tr><th>{{ {'points_on_curve': '점이 곡선 위', 'r_matches_R': 'r = x_R mod n', 'ranges': 'r, ŝ ∈ [1, n−1]',
+               'sK_eq_eG_plus_rQ': 'ŝK = eG + rQ', 'dleq': 'π_DLEQ 검증'}[k] }}</th>
+      <td>{% if v %}<span class="ok">✔ 통과</span>{% else %}<span class="bad">✘ 실패</span>{% endif %}</td></tr>
+    {% endfor %}
+    <tr><th>판정</th><td>{% if pv.valid %}<span class="ok">✅ Buyer 의 pre-signature 확인 — Buyer 개인키 없이 검증 (p.18)</span>
+      {% else %}<span class="bad">❌ 위조된 pre-signature → Seller 는 결과물을 보내지 않고 거래 중단</span>{% endif %}</td></tr>
+    {% if L.cipher %}
+    <tr><th>암호화 키</th><td>K_sym = SHA-256(t) → AES-256-GCM <span class="lect">(4강 GF(2⁸)/GF(2¹²⁸) 연산 기반)</span></td></tr>
+    <tr><th>nonce</th><td><code>{{ L.cipher.nonce }}</code></td></tr>
+    <tr><th>암호문 (Buyer 수신)</th><td><code>{{ hx(L.cipher.ct, 40) }}</code><br><span class="lect">Buyer 는 t 를 모르므로 아직 열 수 없음 (잠긴 소포, p.10)</span></td></tr>
+    {% endif %}
+  </table></div>
+{% endif %}
+
+{% if o.step >= 5 %}
+<div class="card" id="step5"><h2>⑤ Adapt <span class="tag">Seller</span> <span class="tag">Seller → Escrow : (r, s), m</span> <span class="lect">7강 p.11, p.19</span></h2>
+  <table><tr><th>s = ŝ·t⁻¹ mod n</th><td><code>{{ hx(L.adapt.s) }}</code> <span class="lect">= (kt)⁻¹(e + r·d)</span></td></tr>
+    <tr><th>완성된 서명</th><td><code>(r, s) = ({{ hx(L.adapt.r) }}, {{ hx(L.adapt.s) }})</code></td></tr></table></div>
+{% endif %}
+
+{% if o.step >= 6 %}
+{% set v = L.escrow_verify %}
+<div class="card" id="step6"><h2>⑥ Escrow 검증 · 지급 · s 공개 <span class="tag">Escrow</span> <span class="lect">7강 p.12–13</span></h2>
+  <table><tr><th>일반 ECDSA 검증</th><td>w = s⁻¹, u₁ = e·w, u₂ = r·w, X = u₁G + u₂Q</td></tr>
+    <tr><th>X</th><td><code>{{ ph(v.X) }}</code> <span class="lect">= R = (kt)G</span></td></tr>
+    <tr><th>x₁ mod n == r ?</th><td>{% if v.valid %}<span class="ok">✅ 유효 → {{ o.product.price }} coin 을 Seller 에게 지급, (r, s) 를 공개 원장에 기록</span>{% else %}<span class="bad">❌ 거부</span>{% endif %}</td></tr></table></div>
+{% endif %}
+
+{% if o.step >= 7 %}
+{% set x = L.extract %}
+<div class="card" id="step7"><h2>⑦ Extract + 복호화 <span class="tag">Buyer</span> <span class="lect">7강 p.13–15, p.20</span></h2>
+  <table><tr><th>원장에서 읽은 s</th><td><code>{{ hx(x.s_pub) }}</code></td></tr>
+    <tr><th>t = ŝ·s⁻¹ mod n</th><td><code>{{ hx(x.t) }}</code></td></tr>
+    <tr><th>t·G == T ?</th><td>{% if x.tG_eq_T %}<span class="ok">✔ Seller 의 비밀 t 를 정확히 복원</span>{% else %}<span class="bad">✘</span>{% endif %}</td></tr>
+    <tr><th>AES-GCM 복호화 결과</th><td id="plaintext" style="font-size:15px"><b>{{ x.plaintext }}</b></td></tr>
+    <tr><th>SHA-256 == commitment ?</th><td>{% if x.commit_ok %}<span class="ok">✔ 구매 전 공개된 해시와 일치 — 약속한 결과물</span>{% else %}<span class="bad">✘</span>{% endif %}</td></tr>
+    <tr><th>결론</th><td class="ok">Seller 가 대금을 받은 순간(서명 공개) Buyer 도 결과물을 열 수 있게 됨 → Atomicity (7강 p.5)</td></tr></table></div>
+{% endif %}
+{% endblock %}

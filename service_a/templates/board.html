@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card">
+  <h2>✏️ 새 글 쓰기 <span class="tag">ECDSA · secp256k1 · SHA-256</span></h2>
+  <form method="post">
+    <textarea name="content" id="content" rows="3" placeholder="내용을 입력하면 내 개인키 d 로 서명되어 등록됩니다."></textarea>
+    <p style="margin:10px 0 0"><button class="btn" id="submit-post">서명하고 등록</button>
+      <span class="lect">m = {id, author_sub, content, created_at} → e = SHA-256(m) mod n → (r, s) = Sign(d, e)</span></p>
+  </form>
+</div>
+<div class="card">
+  <h2>📋 게시글 목록</h2>
+  <table>
+    <tr><th>#</th><th>작성자</th><th>내용</th><th>서명 (r, s)</th><th>검증</th></tr>
+    {% for p, ok in rows %}
+    <tr>
+      <td>{{ p.id }}</td>
+      <td>{{ p.author }}</td>
+      <td><a href="/board/{{ p.id }}">{{ p.content }}</a></td>
+      <td><code>r={{ hx(p.r, 6) }}<br>s={{ hx(p.s, 6) }}</code></td>
+      <td>{% if ok %}<span class="ok">✅ 유효</span>{% else %}<span class="bad">❌ 위조/변조</span>{% endif %}</td>
+    </tr>
+    {% else %}
+    <tr><td colspan="5" class="muted">아직 글이 없습니다.</td></tr>
+    {% endfor %}
+  </table>
+</div>
+{% endblock %}

@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card hero">
+  <h1>Service B · Adaptor Signature 공정 교환 마켓</h1>
+  <p style="margin:0">Buyer(나)와 Seller Agent 🤖 가 서로를 믿지 않아도 <b>"돈이 나가면 결과물을 받고, 결과물을 받으면 돈이 나가는"</b> 거래를 합니다.
+    ECDSA Adaptor Signature 로 Seller 가 대금을 받는 순간 공개되는 서명에서 복호화 키 t 가 드러납니다. <span class="lect">(7강 Adaptor Signature)</span></p>
+  <p style="margin:12px 0 0">
+    <a class="btn" href="/market">마켓 가기</a>
+    <a class="btn ghost" href="/orders">내 주문 ({{ n_orders }})</a>
+    <a class="btn ghost" href="http://localhost:5001/">서비스 A 로 이동 (SSO 확인)</a>
+    <span class="chip" style="background:#fff;color:var(--c);margin-left:8px">💰 내 잔액 {{ w.balance }} coin</span>
+  </p>
+</div>
+{% include "_sso_panel.html" %}
+{% endblock %}
