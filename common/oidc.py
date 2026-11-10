@@ -61,10 +61,13 @@ def init_oidc(app, client_id: str, client_secret: str):
         session.clear()
         session["user"] = {k: claims.get(k) for k in (
             "sub", "preferred_username", "name", "email", "sid", "iss", "aud",
-            "azp", "iat", "exp", "auth_time")}
-        # auth_time(Keycloak 에서 실제로 비밀번호 인증한 시각)이 이 서비스가 로그인을 시작한 시각보다
-        # 이전이면, 이번 흐름에서는 비밀번호 입력 없이 기존 SSO 세션이 재사용된 것이다.
-        reused = bool(claims.get("auth_time")) and claims["auth_time"] < started
+            "azp", "iat", "exp", "auth_time", "acr")}
+        # Keycloak 은 이번 요청에서 비밀번호로 인증했으면 acr="1", SSO 쿠키로 통과했으면 acr="0" 을 넣는다.
+        # acr 이 없을 때만 보조 기준으로 auth_time(초 단위)과 로그인 시작 시각을 비교한다.
+        if claims.get("acr") in ("0", "1"):
+            reused = claims["acr"] == "0"
+        else:
+            reused = bool(claims.get("auth_time")) and claims["auth_time"] < started
         session["user"]["sso_reused"] = reused
         session["user"]["login_started"] = started
         session["id_token"] = token["id_token"]

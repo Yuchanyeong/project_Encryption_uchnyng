@@ -2,7 +2,7 @@
   "id": "f5017150-4ee0-444a-ad10-0827cd5f7c84",
   "realm": "crypto-sso",
   "displayName": "Crypto SSO Lab",
-  "notBefore": 1794309539,
+  "notBefore": 1794319985,
   "defaultSignatureAlgorithm": "RS256",
   "revokeRefreshToken": false,
   "refreshTokenMaxReuse": 0,

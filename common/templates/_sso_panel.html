@@ -12,9 +12,11 @@
       <tr><th>최초 인증 auth_time</th><td>{{ fmt_time(user.auth_time) }} <span class="lect">(Keycloak 에서 비밀번호를 입력한 시각)</span></td></tr>
       <tr><th>이 서비스 로그인 시작</th><td>{{ fmt_time(user.login_started) }}</td></tr>
       <tr><th>토큰 발급 iat</th><td>{{ fmt_time(user.iat) }}</td></tr>
+      <tr><th>인증 수준 acr</th><td><code id="acr">{{ user.acr }}</code>
+        <span class="lect">(Keycloak: 1 = 이번에 비밀번호 인증, 0 = SSO 쿠키로 통과)</span></td></tr>
       <tr><th>판정</th><td id="sso-verdict">
         {% if user.sso_reused %}
-          <span class="ok">✅ SSO 세션 재사용</span> — 이 서비스가 로그인을 시작하기 전({{ user.login_started - user.auth_time }}초 전)에 인증된 Keycloak 세션으로 비밀번호 없이 로그인
+          <span class="ok">✅ SSO 세션 재사용</span> — acr = 0: 기존 Keycloak SSO 세션(최초 인증 {{ fmt_time(user.auth_time) }})으로 비밀번호 없이 로그인
         {% else %}
           <span class="tag">새 인증</span> 이 서비스에서 Keycloak 비밀번호 인증을 새로 수행
         {% endif %}

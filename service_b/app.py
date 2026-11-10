@@ -77,7 +77,7 @@ def wallet(sub: str, name: str = "") -> dict:
     with LOCK:
         if sub not in WALLETS:
             d, Q = ecdsa.keygen(C)
-            WALLETS[sub] = {"d": d, "Q": Q, "balance": 1000, "name": name}
+            WALLETS[sub] = {"d": d, "Q": Q, "balance": 3000, "name": name}
         return WALLETS[sub]
 
 
@@ -198,7 +198,7 @@ def order_refund(oid):
     """타임아웃 환불: Escrow 정산 전이면 Buyer 에게 반환 (슬라이드 범위 밖, 데모용 단순화)."""
     o = get_order(oid)
     with LOCK:
-        if o["step"] >= 1 and o["step"] < 6 and o["status"] != "환불됨":
+        if 1 <= o["step"] < 6 and "환불" not in o["status"] and o["status"] != "잔액 부족":
             wallet(o["buyer_sub"])["balance"] += o["product"]["price"]
             ESCROW["locked"] -= o["product"]["price"]
             o["status"] = "환불됨"
@@ -214,6 +214,7 @@ def advance(o: dict, w: dict) -> None:
         if step == 1:   # Buyer → Escrow 예치
             if w["balance"] < prod["price"]:
                 o["status"] = "잔액 부족"
+                flash(f"잔액이 부족합니다 (잔액 {w['balance']} coin, 가격 {prod['price']} coin).", "bad")
                 return
             w["balance"] -= prod["price"]
             ESCROW["locked"] += prod["price"]
@@ -241,8 +242,12 @@ def advance(o: dict, w: dict) -> None:
             pv = adaptor.preverify(C, o["Q"], L["e"], L["T"], L["presign"])
             L["preverify"] = pv
             if not pv["valid"]:
-                o["status"] = "Seller 거래 중단 (PreVerify 실패)"
+                # Seller 가 거래를 거부했으므로 Escrow 는 예치금을 Buyer 에게 돌려준다
+                o["status"] = "Seller 거래 중단 (PreVerify 실패) · 예치금 환불"
                 ledger(o["id"], "ABORT", reason="PreVerify 실패: Seller 는 결과물을 보내지 않음")
+                w["balance"] += prod["price"]
+                ESCROW["locked"] -= prod["price"]
+                ledger(o["id"], "REFUND", amount=prod["price"], to=o["buyer"])
                 o["step"] = step
                 return
             nonce = os.urandom(12)

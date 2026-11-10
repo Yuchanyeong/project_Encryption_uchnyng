@@ -15,7 +15,7 @@
       <form method="post" action="/orders/{{ o.id }}/cheat" style="display:inline">
         <button class="btn warn" id="cheat">🕵️ Seller 가 t 없이 ŝ 를 Escrow 에 제출해 보기</button></form>
     {% endif %}
-    {% if o.step >= 1 and o.step < 6 and o.status != '환불됨' and o.status != '완료' %}
+    {% if o.step >= 1 and o.step < 6 and '환불' not in o.status and o.status != '완료' %}
       <form method="post" action="/orders/{{ o.id }}/refund" style="display:inline">
         <button class="btn ghost">⏱ 타임아웃 환불</button></form>
     {% endif %}
