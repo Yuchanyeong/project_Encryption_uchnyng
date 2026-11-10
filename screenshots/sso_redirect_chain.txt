@@ -1,5 +1,5 @@
 302  http://localhost:5002/
 302  http://localhost:5002/login?next=/
-302  http://localhost:8080/realms/crypto-sso/protocol/openid-connect/auth?response_type=code&client_id=service-b&redirect_uri=http%3A%2F%2Flocalhost%3A5002%2Fcallback&scope=openid+profile+email&state=pbYkhFefu2qyEg6jVhPuLMllBaxCCq&nonce=o65O8TZuBhxzXDSwnjgS&code_challenge=0oF-sNkc9R-nHWIUpE2jtJS3VJ_oODjAKTmxmhNXUFo&code_challenge_method=S256
-302  http://localhost:5002/callback?state=pbYkhFefu2qyEg6jVhPuLMllBaxCCq&session_state=IvIvXaVdwCtHtan6b7RfwH_f&iss=http%3A%2F%2Flocalhost%3A8080%2Frealms%2Fcrypto-sso&code=ef070f71-5c1e-48a2-c843-2eb03d1ebd99.IvIvXaVdwCtHtan6b7RfwH_f.5f19f658-ee20-4ec1-a4c1-e5fdc3c35590
+302  http://localhost:8080/realms/crypto-sso/protocol/openid-connect/auth?response_type=code&client_id=service-b&redirect_uri=http%3A%2F%2Flocalhost%3A5002%2Fcallback&scope=openid+profile+email&state=SqAcGAMLwfZq7EtOqHE1Yup1jrcFU5&nonce=8MJGFIXkTAYreDZls5bI&code_challenge=XjKa7yp3dhCc6nrVpFdm6guXIFESXB4_EqEwlAK80LA&code_challenge_method=S256
+302  http://localhost:5002/callback?state=SqAcGAMLwfZq7EtOqHE1Yup1jrcFU5&session_state=sNv_1z9bsBpLeTvizuZ43D7A&iss=http%3A%2F%2Flocalhost%3A8080%2Frealms%2Fcrypto-sso&code=30fb234e-5e9f-0186-0d60-08e071359d64.sNv_1z9bsBpLeTvizuZ43D7A.5f19f658-ee20-4ec1-a4c1-e5fdc3c35590
 200  http://localhost:5002/

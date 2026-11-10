@@ -8,3 +8,6 @@ __pycache__/
 
 # 강의 자료 (저작권, 비공개)
 docs/*.pdf
+
+# PPT 빌드 중간 파일
+presentation/_build/

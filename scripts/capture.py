@@ -31,6 +31,12 @@ def check(label: str, cond: bool, detail: str = "") -> None:
         raise AssertionError(label)
 
 
+def el(page: Page, selector: str, name: str, nth: int = 0) -> None:
+    """특정 요소(카드)만 캡처 - PPT 용."""
+    page.locator(selector).nth(nth).screenshot(path=str(OUT / f"el_{name}.png"))
+    print(f"  🔎 el_{name}.png")
+
+
 def kc_login(page: Page, user: str, pw: str) -> None:
     page.fill("#username", user)
     page.fill("#password", pw)
@@ -81,6 +87,8 @@ def main(headed: bool) -> None:
         sid_a = page.locator("#sid").inner_text()
         check("A 로그인 성공 (alice), ES256 ID 토큰 직접 검증", True, f"sid={sid_a[:8]}…")
         shot(page, "02_a_home_logged_in", full=True)
+        el(page, "#sso-card", "a_sso")
+        el(page, "#jwt-card", "a_jwt")
 
         # ---------- 서비스 A 기능: 서명 게시판 ----------
         print("[A] ECDSA 서명 게시판")
@@ -89,10 +97,14 @@ def main(headed: bool) -> None:
         page.click("#submit-post")
         expect(page.locator("#verify-result")).to_contain_text("서명 검증 성공")
         shot(page, "03_a_post_signed", full=True)
+        el(page, ".hero", "a_post_ok")
+        el(page, ".grid .card", "a_sign_steps", 0)
         page.click("#tamper-btn")
         expect(page.locator("#verify-result")).to_contain_text("서명 검증 실패")
         check("A: 본문 변조 시 ECDSA 검증 실패", True)
         shot(page, "04_a_post_tampered", full=True)
+        el(page, ".hero", "a_post_tampered")
+        el(page, ".grid .card", "a_verify_fail", 1)
         page.click("#tamper-btn")  # 복구
         page.goto(A + "/board")
         page.fill("#content", "두 번째 글: Keycloak SSO 로 로그인한 사용자만 글을 쓸 수 있습니다.")
@@ -119,6 +131,8 @@ def main(headed: bool) -> None:
         expect(page.locator("#jwt-result")).to_contain_text("서명 유효")
         check("B: RS256 ID 토큰 직접 검증 (s^e mod n)", True)
         shot(page, "08_b_home_sso", full=True)
+        el(page, "#sso-card", "b_sso")
+        el(page, "#jwt-card", "b_jwt")
         (OUT / "sso_redirect_chain.txt").write_text("\n".join(chain))
 
         # ---------- 서비스 B 기능: Adaptor 마켓 ----------
@@ -134,10 +148,14 @@ def main(headed: bool) -> None:
                 page.click("#cheat")
                 expect(page.locator("#cheat-result")).to_contain_text("거부")
                 shot(page, "11_b_cheat_rejected", full=True)
+                el(page, "#cheat-result", "b_cheat")
         expect(page.locator("#order-status")).to_have_text("완료")
         check("B: Adaptor 7단계 완료 · t 복원 · 결과물 복호화", True)
         page.goto(page.url.split("#")[0])
         shot(page, "10_b_order_complete", full=True)
+        for sid in ("step3", "step4", "step5", "step6", "step7"):
+            el(page, f"#{sid}", f"b_{sid}")
+        el(page, ".card", "b_steps_table", 1)
         page.goto(B + "/market")
         page.click("button[title='R 을 위조하는 악의적 Buyer']")
         for _ in range(4):
@@ -147,6 +165,7 @@ def main(headed: bool) -> None:
         check("B: 위조된 R 은 PreVerify 에서 거부", True)
         page.goto(page.url.split("#")[0])
         shot(page, "12_b_forged_R_rejected", full=True)
+        el(page, "#step4", "b_forged_preverify")
         page.goto(B + "/ledger")
         shot(page, "13_b_ledger", full=True)
 
@@ -159,14 +178,19 @@ def main(headed: bool) -> None:
         ap.wait_for_selector("text=alice", timeout=30000)
         ap.wait_for_timeout(1500)
         shot(ap, "14_kc_sessions")
+        el(ap, "table", "kc_sessions")
         ap.goto(KC + "/admin/master/console/#/crypto-sso/clients")
         ap.wait_for_selector("text=service-a", timeout=30000)
+        ap.fill("input[placeholder*='Search']", "service")
+        ap.keyboard.press("Enter")
         ap.wait_for_timeout(1500)
         shot(ap, "15_kc_clients")
+        el(ap, "table", "kc_clients")
         ap.goto(KC + "/admin/master/console/#/crypto-sso/realm-settings/keys")
         ap.wait_for_selector("text=ES256", timeout=30000)
         ap.wait_for_timeout(1500)
         shot(ap, "16_kc_keys")
+        el(ap, "table", "kc_keys")
         ap.goto(KC + "/admin/master/console/#/crypto-sso/users")
         ap.wait_for_selector("text=bob", timeout=30000)
         ap.wait_for_timeout(1000)
@@ -190,6 +214,8 @@ def main(headed: bool) -> None:
         expect(page.locator("#sso-verdict")).to_contain_text("새 인증")
         check("B 재로그인 시 새 SSO 세션 (sid 변경)", page.locator("#sid").inner_text() != sid_a)
         shot(page, "20_b_relogin_new_session", full=True)
+        el(page, "#sso-card", "b_relogin_sso")
+        el(page, "#events", "b_events")
         ctx.close()
 
         # ---------- 시나리오 4: 새 브라우저 세션 ----------
