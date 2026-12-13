@@ -17,6 +17,14 @@ OUT.mkdir(exist_ok=True)
 A, B, KC = "http://localhost:5001", "http://localhost:5002", "http://localhost:8080"
 KC_AUTH = re.compile(r"localhost:8080/realms/crypto-sso/protocol/openid-connect/auth")
 RESULTS: list[str] = []
+COOKIES: dict = {}
+
+
+def dump_cookies(ctx, label: str) -> None:
+    """교재(5강 SSO) 처럼 각 시점에 브라우저에 어떤 쿠키가 있는지 기록한다 (값은 앞부분만)."""
+    COOKIES[label] = [{"name": c["name"], "domain": c["domain"], "path": c["path"],
+                       "httpOnly": c["httpOnly"], "sameSite": c.get("sameSite"),
+                       "value": c["value"][:12] + "…"} for c in ctx.cookies()]
 
 
 def shot(page: Page, name: str, full: bool = False) -> None:
@@ -86,35 +94,53 @@ def main(headed: bool) -> None:
         expect(page.locator("#jwt-result")).to_contain_text("서명 유효")
         sid_a = page.locator("#sid").inner_text()
         check("A 로그인 성공 (alice), ES256 ID 토큰 직접 검증", True, f"sid={sid_a[:8]}…")
+        dump_cookies(ctx, "1_after_A_login")
         shot(page, "02_a_home_logged_in", full=True)
         el(page, "#sso-card", "a_sso")
         el(page, "#jwt-card", "a_jwt")
 
-        # ---------- 서비스 A 기능: 서명 게시판 ----------
-        print("[A] ECDSA 서명 게시판")
-        page.goto(A + "/board")
-        page.fill("#content", "SSO 과제 첫 글입니다. 이 글은 secp256k1 ECDSA 로 서명됩니다.")
-        page.click("#submit-post")
+        # ---------- 서비스 A 기능: 전자제품 쇼핑몰 (배송정보 ECDH 암호화 + 주문서 ECDSA 서명) ----------
+        print("[A] 전자제품 쇼핑몰 주문")
+        page.goto(A + "/shop")
+        shot(page, "03_a_shop")
+        page.click("#buy-laptop")
+        shot(page, "03b_a_order_form", full=True)
+        page.click("#submit-order")
+        expect(page.locator("#verify-result")).to_contain_text("복호화 성공")
         expect(page.locator("#verify-result")).to_contain_text("서명 검증 성공")
-        shot(page, "03_a_post_signed", full=True)
-        el(page, ".hero", "a_post_ok")
-        el(page, ".grid .card", "a_sign_steps", 0)
-        page.click("#tamper-btn")
+        check("A: 배송정보 ECDH 암호화 → 판매자만 복호화, 주문서 ECDSA 서명 유효", True)
+        shot(page, "04_a_order_sealed", full=True)
+        el(page, "#db-view", "a_db_view")
+        el(page, "#seller-view", "a_seller_view")
+        el(page, "#ecdh-steps", "a_ecdh")
+        el(page, "#sig-steps", "a_sig")
+        page.click("#tamper-ct")
+        expect(page.locator("#verify-result")).to_contain_text("복호화 실패")
         expect(page.locator("#verify-result")).to_contain_text("서명 검증 실패")
-        check("A: 본문 변조 시 ECDSA 검증 실패", True)
-        shot(page, "04_a_post_tampered", full=True)
-        el(page, ".hero", "a_post_tampered")
-        el(page, ".grid .card", "a_verify_fail", 1)
-        page.click("#tamper-btn")  # 복구
-        page.goto(A + "/board")
-        page.fill("#content", "두 번째 글: Keycloak SSO 로 로그인한 사용자만 글을 쓸 수 있습니다.")
-        page.click("#submit-post")
-        page.goto(A + "/board")
-        shot(page, "05_a_board_list")
+        check("A: 배송정보 암호문 1 bit 변조 → GCM 복호화 실패 + 서명 실패", True)
+        shot(page, "05_a_tamper_ct", full=True)
+        el(page, ".hero", "a_tamper_ct")
+        page.click("#tamper-total")
+        expect(page.locator("#verify-result")).to_contain_text("복호화 실패")
+        expect(page.locator("#verify-result")).to_contain_text("서명 검증 실패")
+        check("A: 주문 금액 조작 → AAD 불일치로 복호화 실패 + 서명 실패", True)
+        el(page, ".hero", "a_tamper_total")
+        page.click("#restore")
+        expect(page.locator("#verify-result")).to_contain_text("서명 검증 성공")
+        page.goto(A + "/order/earbuds")
+        page.fill("#ship-address", "서울특별시 강남구 테헤란로 427, 10층")
+        page.click("#submit-order")
+        expect(page.locator("#verify-result")).to_contain_text("서명 검증 성공")
+        page.goto(A + "/admin/db")
+        shot(page, "06_a_admin_db", full=True)
+        el(page, ".card", "a_admin_db", 1)
+        page.goto(A + "/seller")
+        shot(page, "06b_a_seller", full=True)
+        el(page, "#seller-table", "a_seller_table")
         page.goto(A + "/wallet")
-        shot(page, "06_a_wallet")
+        shot(page, "07_a_wallet", full=True)
         page.goto(A + "/lecture")
-        shot(page, "07_a_lecture_example", full=True)
+        shot(page, "07b_a_lecture_example", full=True)
 
         # ---------- 시나리오 2: 서비스 B SSO ----------
         print("[2] 서비스 B 접속 → 추가 로그인 없이 진입")
@@ -134,9 +160,10 @@ def main(headed: bool) -> None:
         el(page, "#sso-card", "b_sso")
         el(page, "#jwt-card", "b_jwt")
         (OUT / "sso_redirect_chain.txt").write_text("\n".join(chain))
+        dump_cookies(ctx, "2_after_B_sso")
 
-        # ---------- 서비스 B 기능: Adaptor 마켓 ----------
-        print("[B] Adaptor Signature 공정 교환")
+        # ---------- 서비스 B 기능: 디지털 중고거래 안전결제 (Adaptor Signature) ----------
+        print("[B] 디지털 중고거래 안전결제")
         page.goto(B + "/market")
         shot(page, "09_b_market")
         page.click("#buy-1")
@@ -150,10 +177,11 @@ def main(headed: bool) -> None:
                 shot(page, "11_b_cheat_rejected", full=True)
                 el(page, "#cheat-result", "b_cheat")
         expect(page.locator("#order-status")).to_have_text("완료")
-        check("B: Adaptor 7단계 완료 · t 복원 · 결과물 복호화", True)
+        expect(page.locator("#plaintext")).to_contain_text("기프티콘 바코드")
+        check("B: Adaptor 7단계 완료 · t 복원 · 기프티콘 코드 복호화 · commitment 일치", True)
         page.goto(page.url.split("#")[0])
         shot(page, "10_b_order_complete", full=True)
-        for sid in ("step3", "step4", "step5", "step6", "step7"):
+        for sid in ("step2", "step3", "step4", "step5", "step6", "step7"):
             el(page, f"#{sid}", f"b_{sid}")
         el(page, ".card", "b_steps_table", 1)
         page.goto(B + "/market")
@@ -162,7 +190,7 @@ def main(headed: bool) -> None:
             if page.locator("#next-step").count():
                 page.click("#next-step")
         expect(page.locator("#order-status")).to_contain_text("PreVerify 실패")
-        check("B: 위조된 R 은 PreVerify 에서 거부", True)
+        check("B: 위조된 R 은 PreVerify 에서 거부 · 환불", True)
         page.goto(page.url.split("#")[0])
         shot(page, "12_b_forged_R_rejected", full=True)
         el(page, "#step4", "b_forged_preverify")
@@ -209,6 +237,7 @@ def main(headed: bool) -> None:
         check("A 로그아웃 후 B 접속 시에도 로그인 요구 (front-channel logout)",
               page.locator("#kc-login").count() > 0)
         shot(page, "19_b_after_logout_login_required")
+        dump_cookies(ctx, "3_after_A_logout")
         kc_login(page, "alice", "alice1234")
         page.wait_for_url(B + "/")
         expect(page.locator("#sso-verdict")).to_contain_text("새 인증")
@@ -235,6 +264,7 @@ def main(headed: bool) -> None:
         expect(p2.locator("#whoami")).to_contain_text("bob")
         check("bob 도 A 로 SSO 진입", True)
         shot(p2, "22_new_session_bob_a_sso", full=True)
+
         ctx2.close()
         browser.close()
 
@@ -243,6 +273,8 @@ def main(headed: bool) -> None:
           "## 서비스 B 접속 시 리다이렉트 경로 (SSO)", "```",
           (OUT / "sso_redirect_chain.txt").read_text(), "```"]
     (OUT / "results.md").write_text("\n".join(md))
+    import json
+    (OUT / "cookies.json").write_text(json.dumps(COOKIES, ensure_ascii=False, indent=1))
     print(f"\n✅ 전체 {len(RESULTS)}개 검증 통과 → screenshots/results.md")
 
 

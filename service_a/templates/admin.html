@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card hero">
+  <h1>🗄️ 쇼핑몰 DB (운영자 · 공격자 시점)</h1>
+  <p style="margin:0">서비스 A 가 실제로 저장하는 값 전부입니다. 이름 · 전화번호 · 주소는 없고 <b>배송정보 암호문</b>뿐입니다.
+    DB 가 통째로 유출돼도 배송 정보를 읽으려면 주문자 개인키 d_U 또는 판매자 개인키 d_S 가 필요합니다.
+    (Q_U, Q_S 만으로 공유키를 구하는 것은 ECDH 문제 → ECDLP 만큼 어렵다)</p>
+</div>
+<div class="card">
+  <table id="db-table">
+    <tr><th>주문</th><th>주문자</th><th>상품</th><th>금액</th><th>배송정보 (암호문)</th><th>주문서 서명 (r, s)</th></tr>
+    {% for o in rows %}
+    <tr><td>{{ o.id }}</td><td>{{ o.buyer }}</td><td>{{ BY_ID[o.product_id].name }} ×{{ o.qty }}</td><td>{{ won(o.total) }}</td>
+      <td><code>{{ hx(o.ct, 36) }}</code></td>
+      <td><code>r={{ hx(o.r, 6) }}<br>s={{ hx(o.s, 6) }}</code></td></tr>
+    {% else %}<tr><td colspan="6" class="muted">저장된 주문이 없습니다.</td></tr>{% endfor %}
+  </table>
+</div>
+{% endblock %}

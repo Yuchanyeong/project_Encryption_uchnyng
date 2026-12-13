@@ -1,9 +1,16 @@
-"""서비스 B: Adaptor Signature 공정 교환 마켓 (http://localhost:5002)
+"""서비스 B: 디지털 중고거래 안전결제 (http://localhost:5002)
 
-- 인증: Keycloak SSO (client: service-b, ID 토큰 RS256)
-- 기능: 7강 Adaptor Signature 시나리오
-    Buyer(Client Agent, 로그인 사용자)  ↔  Seller(Server Agent 🤖)  ↔  Escrow(Ideal System)
-  "결과물을 받으면 돈이 나가고, 돈이 나가면 결과물을 받는다" (Atomicity, 7강 p.5)
+교재(SSO) 데모의 쇼핑몰처럼 서비스 A 와는 완전히 독립된 서비스이고, 로그인만 Keycloak 으로 공유한다.
+
+해결하는 문제
+  ① 디지털 중고거래(기프티콘 · 모바일 티켓 · 게임 아이템 코드)에서 서로를 믿을 수 없다
+     구매자: 선입금하면 코드를 못 받을까(먹튀) / 판매자: 코드를 먼저 주면 돈을 못 받을까 (코드는 한 번 보면 끝)
+     → ECDSA Adaptor Signature (7강): 판매자가 대금을 받으려고 서명을 공개하는 순간 코드 복호화 값 t 가 드러난다
+  ② 이미 쓴 코드 · 가짜 코드로 바꿔치기
+     → 상품의 SHA-256 commitment 를 판매 전에 공개 (3강 Hash)
+
+- 역할: 구매자(로그인 사용자) ↔ 판매자 🧑‍💼 ↔ Escrow(Ideal System)
+  "돈이 나가면 상품을 받고, 상품을 받으면 돈이 나간다" (Atomicity, 7강 p.5)
 실행: .venv/bin/python -m service_b.app
 """
 from __future__ import annotations
@@ -28,12 +35,12 @@ C = SECP256K1
 
 SERVICE = {
     "short": "Service B",
-    "title": "Adaptor Signature 공정 교환 마켓",
+    "title": "디지털 중고거래 안전결제",
     "color": "#0f8a5f",
     "soft": "#e6f6ef",
     "nav": [("/", "홈"), ("/market", "마켓"), ("/orders", "내 주문"), ("/ledger", "Escrow 원장")],
     "other_url": "http://localhost:5001/",
-    "other_label": "서비스 A (서명 게시판)",
+    "other_label": "서비스 A (전자제품 쇼핑몰)",
 }
 
 app = create_base_app(__name__, APP_DIR, service=SERVICE, client_id="service-b",
@@ -42,15 +49,12 @@ app = create_base_app(__name__, APP_DIR, service=SERVICE, client_id="service-b",
 
 # Seller(Server Agent)가 파는 결과물. 해시(commitment)는 구매 전에 공개된다.
 PRODUCTS = [
-    {"id": 1, "name": "논문 초록 영문 번역", "price": 300, "icon": "🌐",
-     "artifact": "Abstract: We implement single sign-on for two web services with Keycloak and verify "
-                 "ECDSA and adaptor signatures from scratch on secp256k1."},
-    {"id": 2, "name": "매출 데이터 분석 리포트", "price": 500, "icon": "📊",
-     "artifact": "[리포트] 3분기 매출 12.4% 증가. 주요 요인: 신규 구독 +31%, 이탈률 4.2%→3.1%. "
-                 "권장 조치: 연간 요금제 할인 확대."},
-    {"id": 3, "name": "Python 코드 리뷰 결과", "price": 400, "icon": "🧑‍💻",
-     "artifact": "[코드 리뷰] 1) secrets 대신 random 사용 → 교체 필요  2) 예외를 삼키는 except: pass 제거  "
-                 "3) SQL 문자열 결합 → 파라미터 바인딩으로 변경."},
+    {"id": 1, "name": "기프티콘 · 카페 3만원권", "price": 270, "icon": "🎁",
+     "artifact": "기프티콘 바코드: 9012-4477-3815-2206  (3만원권, 유효기간 2027-06-30)"},
+    {"id": 2, "name": "콘서트 모바일 티켓 1매", "price": 1100, "icon": "🎫",
+     "artifact": "모바일 티켓 예매번호: T2701-88417-R  (R석 12열 7번, 2027-01-17 19:00 입장)"},
+    {"id": 3, "name": "게임 아이템 거래 코드", "price": 200, "icon": "🎮",
+     "artifact": "아이템 거래 코드: ITEM-ZX81-PLQ7-0042  (전설 등급, 1회 수령)"},
 ]
 for p in PRODUCTS:
     p["commitment"] = hashlib.sha256(p["artifact"].encode()).hexdigest()
@@ -67,7 +71,7 @@ STEPS = [
 
 LOCK = threading.RLock()
 WALLETS: dict[str, dict] = {}     # sub -> {d, Q, balance, name}
-SELLER = {"name": "Seller Agent 🤖", "balance": 0}
+SELLER = {"name": "판매자 🧑‍💼", "balance": 0}
 ESCROW = {"locked": 0}
 ORDERS: list[dict] = []
 LEDGER: list[dict] = []           # Escrow(Ideal System) 공개 원장
@@ -220,7 +224,7 @@ def advance(o: dict, w: dict) -> None:
             ESCROW["locked"] += prod["price"]
             o["Q"] = w["Q"]
             # 서명할 메시지 m: "이 escrow 금액을 Seller 에게 지급하라" (7강의 거래 트랜잭션)
-            o["m"] = f"escrow#{o['id']}|pay {prod['price']} coin|from {o['buyer']}|to seller-agent"
+            o["m"] = f"escrow#{o['id']}|pay {prod['price']} coin|from {o['buyer']}|to seller"
             ledger(o["id"], "DEPOSIT", amount=prod["price"], buyer=o["buyer"], m=o["m"])
             L["deposit"] = True
 
@@ -268,7 +272,7 @@ def advance(o: dict, w: dict) -> None:
                 return
             ESCROW["locked"] -= prod["price"]
             SELLER["balance"] += prod["price"]
-            ledger(o["id"], "PAID", amount=prod["price"], to="Seller Agent", r=hex(r), s=hex(s))
+            ledger(o["id"], "PAID", amount=prod["price"], to="판매자", r=hex(r), s=hex(s))
 
         elif step == 7:  # Buyer Extract: 원장에 공개된 s 로 t = ŝ s^-1, 복호화
             s_pub = int(next(x for x in reversed(LEDGER)

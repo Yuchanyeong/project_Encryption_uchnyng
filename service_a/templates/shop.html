@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card">
+  <h2>🛒 전자제품</h2>
+  <div class="grid">
+    {% for p in products %}
+    <div class="card" style="margin:0;text-align:center">
+      <div style="font-size:54px">{{ p.icon }}</div>
+      <h3 style="margin:6px 0">{{ p.name }}</h3>
+      <p style="margin:0 0 12px;font-size:18px"><b>{{ won(p.price) }}</b></p>
+      <a class="btn" id="buy-{{ p.id }}" href="/order/{{ p.id }}">주문하기</a>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

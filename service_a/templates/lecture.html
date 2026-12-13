@@ -1,13 +1,22 @@
 {% extends "base.html" %}
 {% block content %}
 <div class="card">
-  <h2>📘 6강 ECDSA 수치 예제 재현 <span class="tag">{{ T.name }}</span> <span class="lect">6강 p.17–21</span></h2>
-  <p class="muted">게시판과 같은 코드(common/ecdsa.py)에 교재의 작은 곡선을 넣어 계산한 결과입니다.</p>
+  <h2>📘 작은 곡선 수치 예제 재현 <span class="tag">{{ T.name }}</span></h2>
+  <p class="muted">서비스와 같은 코드(common/ec.py, ecdsa.py)에 작은 곡선을 넣어 계산한 결과입니다.</p>
   <h3>Global Domain Parameters</h3>
   <p>y² = x³ + x + 1 (mod 23),  G = {{ pt(T.G) }},  n = {{ T.n }}</p>
   <table>
     <tr>{% for i, P in multiples %}<th>{{ i }}G</th>{% endfor %}</tr>
     <tr>{% for i, P in multiples %}<td><code>{{ pt(P) }}</code></td>{% endfor %}</tr>
+  </table>
+</div>
+<div class="card">
+  <h2>🤝 ECDH 키 교환 예제</h2>
+  <table>
+    <tr><th>A: n_A</th><td>{{ ecdh.nA }}</td><th>P_A = n_A·G</th><td>{{ pt(ecdh.PA) }}</td></tr>
+    <tr><th>B: n_B</th><td>{{ ecdh.nB }}</td><th>P_B = n_B·G</th><td>{{ pt(ecdh.PB) }}</td></tr>
+    <tr><th>A 계산 K = n_A·P_B</th><td colspan="3"><b>{{ pt(ecdh.KA) }}</b></td></tr>
+    <tr><th>B 계산 K = n_B·P_A</th><td colspan="3"><b>{{ pt(ecdh.KB) }}</b> {% if ecdh.KA == ecdh.KB %}<span class="ok">= 같은 점 ({{ ecdh.nA * ecdh.nB }}G = {{ (ecdh.nA * ecdh.nB) % T.n }}G)</span>{% endif %}</td></tr>
   </table>
 </div>
 <div class="grid">
@@ -33,7 +42,7 @@
       <tr><th>X = u₁G + u₂Q</th><td><b>{{ pt(ver.X) }}</b> = 3G = kG</td></tr>
       <tr><th>v = x₁ mod n</th><td>{{ ver.v }} = r → <span class="ok">Verified</span></td></tr>
     </table>
-    <p class="lect">교재 p.21 은 404 mod 7 을 6 으로 계산해 X = 4G = (13,7) 로 적었지만, 올바른 값은 5 이고 X = (13,16) 입니다.
+    <p class="lect">예제 풀이에서 404 mod 7 을 6 으로 계산해 X = 4G = (13,7) 로 적었지만, 올바른 값은 5 이고 X = (13,16) 입니다.
       두 점은 x 좌표가 같아서 v = 6 이라는 결론은 같습니다.</p>
   </div>
 </div>

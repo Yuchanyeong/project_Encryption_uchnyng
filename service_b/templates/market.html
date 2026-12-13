@@ -1,15 +1,15 @@
 {% extends "base.html" %}
 {% block content %}
 <div class="card">
-  <h2>🛒 Seller Agent 🤖 의 결과물 <span class="chip" style="background:var(--c-soft);color:var(--c)">💰 내 잔액 {{ w.balance }} coin</span></h2>
-  <p class="muted">구매하면 대금은 Escrow 에 묶이고, 결과물은 비밀값 t 로 암호화되어 전달됩니다. Seller 가 대금을 받으려고 서명을 제출하는 순간 t 가 공개됩니다.
-    결과물의 SHA-256 해시(commitment)는 미리 공개되어 받은 결과물이 진짜인지 확인할 수 있습니다.</p>
+  <h2>🛒 판매 중인 중고 디지털 상품 <span class="chip" style="background:var(--c-soft);color:var(--c)">💰 내 잔액 {{ w.balance }} coin</span></h2>
+  <p class="muted">구매하면 대금은 Escrow 에 묶이고, 상품은 비밀값 t 로 암호화되어 전달됩니다. Seller 가 대금을 받으려고 서명을 제출하는 순간 t 가 공개됩니다.
+    상품의 SHA-256 해시(commitment)는 미리 공개되어 받은 상품이 진짜인지 확인할 수 있습니다.</p>
   <table>
-    <tr><th></th><th>결과물</th><th>가격</th><th>commitment = SHA-256(결과물)</th><th>구매</th></tr>
+    <tr><th></th><th>상품</th><th>가격</th><th>commitment = SHA-256(상품)</th><th>구매</th></tr>
     {% for p in products %}
     <tr>
       <td style="font-size:22px">{{ p.icon }}</td>
-      <td><b>{{ p.name }}</b></td>
+      <td style="white-space:nowrap"><b>{{ p.name }}</b></td>
       <td>{{ p.price }} coin</td>
       <td><code>{{ hx(p.commitment, 12) }}</code></td>
       <td style="white-space:nowrap">

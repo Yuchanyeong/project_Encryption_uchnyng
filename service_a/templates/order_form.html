@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card">
+  <h2>{{ p.icon }} {{ p.name }} 주문 <span class="tag">ECDH + AES-256-GCM</span> <span class="tag">ECDSA</span></h2>
+  <form method="post" id="order-form">
+    <table>
+      <tr><th>상품 · 가격</th><td>{{ p.name }} · {{ won(p.price) }}</td></tr>
+      <tr><th>수량</th><td><input type="text" name="qty" id="qty" value="1" style="width:80px"></td></tr>
+    </table>
+    <h3>배송 정보 <span class="lect">→ 판매자만 열 수 있게 암호화되어 저장됩니다</span></h3>
+    <table>
+      <tr><th>받는 사람</th><td><input type="text" name="name" id="ship-name" value="{{ u.name or u.preferred_username }}"></td></tr>
+      <tr><th>전화번호</th><td><input type="text" name="phone" id="ship-phone" value="010-1234-5678"></td></tr>
+      <tr><th>주소</th><td><input type="text" name="address" id="ship-address" value="인천광역시 연수구 아카데미로 119, 7호관 502호"></td></tr>
+      <tr><th>공동현관 · 요청</th><td><input type="text" name="memo" id="ship-memo" value="공동현관 비밀번호 #1234, 문 앞에 놓아 주세요"></td></tr>
+    </table>
+    <p style="margin:12px 0 0"><button class="btn" id="submit-order">🔒 결제하기 (배송정보 암호화 · 주문서 서명)</button>
+      <span class="lect">S = d_U·Q_S → K = SHA-256(x_S) → C = AES-GCM_K(배송정보) → (r, s) = Sign(d_U, H(주문 조건 ‖ SHA-256(C)))</span></p>
+  </form>
+</div>
+{% endblock %}

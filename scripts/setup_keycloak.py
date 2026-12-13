@@ -20,14 +20,14 @@ CLIENTS = {
     "service-a": {
         "port": 5001,
         "secret": "service-a-secret",
-        "name": "Service A - ECDSA 서명 게시판",
+        "name": "Service A - 전자제품 쇼핑몰",
         # 6강 ECDSA: A의 ID 토큰은 ES256(ECDSA P-256 + SHA-256)으로 서명
         "token_alg": "ES256",
     },
     "service-b": {
         "port": 5002,
         "secret": "service-b-secret",
-        "name": "Service B - Adaptor Signature 마켓",
+        "name": "Service B - 디지털 중고거래 안전결제",
         # 2·3강 RSA 서명: B의 ID 토큰은 RS256(RSA PKCS#1 v1.5 + SHA-256)으로 서명
         "token_alg": "RS256",
     },

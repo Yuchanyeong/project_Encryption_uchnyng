@@ -1,9 +1,15 @@
 {% extends "base.html" %}
 {% block content %}
 <div class="card hero">
-  <h1>Service B · Adaptor Signature 공정 교환 마켓</h1>
-  <p style="margin:0">Buyer(나)와 Seller Agent 🤖 가 서로를 믿지 않아도 <b>"돈이 나가면 결과물을 받고, 결과물을 받으면 돈이 나가는"</b> 거래를 합니다.
-    ECDSA Adaptor Signature 로 Seller 가 대금을 받는 순간 공개되는 서명에서 복호화 키 t 가 드러납니다. <span class="lect">(7강 Adaptor Signature)</span></p>
+  <h1>Service B · 디지털 중고거래 안전결제</h1>
+  <p style="margin:0">기프티콘 · 모바일 티켓 · 게임 아이템 코드는 한 번 보여 주면 끝이라, 중고거래에서는 누가 먼저 줄지가 문제입니다.
+    구매자는 선입금했다가 코드를 못 받을까(먹튀), 판매자는 코드만 주고 돈을 못 받을까 걱정합니다.
+    서비스 B 는 <b>"돈이 나가는 순간 코드도 열린다"</b>를 암호로 보장합니다.</p>
+  <table style="margin-top:12px;background:#fff">
+    <tr><th>문제</th><th>해결</th></tr>
+    <tr><td>돈 먼저? 코드 먼저? (선입금 먹튀)</td><td><b>ECDSA Adaptor Signature</b>: 판매자가 대금 서명을 공개하면 복호화 값 t 가 드러남</td></tr>
+    <tr><td>이미 쓴 코드 · 가짜 코드로 바꿔치기</td><td><b>SHA-256 commitment</b> 를 판매 전에 공개하고 받은 코드와 비교</td></tr>
+  </table>
   <p style="margin:12px 0 0">
     <a class="btn" href="/market">마켓 가기</a>
     <a class="btn ghost" href="/orders">내 주문 ({{ n_orders }})</a>

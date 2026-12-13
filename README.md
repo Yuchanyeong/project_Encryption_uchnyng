@@ -1,7 +1,18 @@
-# Keycloak SSO + 직접 구현한 ECDSA / Adaptor Signature
+# Keycloak SSO + 암호 기술을 적용한 두 웹 서비스
 
-암호학(박기석 교수) 과제: Keycloak 으로 두 웹 서비스에 SSO 를 적용하고 동작을 검증한다.
-가점 #2 로 두 서비스에 강의에서 배운 암호 기술(ECDSA, ECDSA Adaptor Signature)을 직접 구현해 넣었다.
+암호와 인증(박기석 교수) 과제: Keycloak 으로 두 웹 서비스에 SSO 를 적용하고 동작을 검증한다.
+SSO 교재 데모(쇼핑몰 A · B)처럼 **서로 독립된 두 서비스**를 만들고, 공유하는 것은 Keycloak 로그인뿐이다.
+가점 #2 로 각 서비스가 겪는 문제를 강의에서 배운 암호 기술로 해결했다.
+
+## 서비스별 문제와 해결
+
+| 서비스 | 문제 | 해결 | 강의 |
+|---|---|---|---|
+| 공통 | 서비스마다 로그인 → 비밀번호 노출 지점 증가 | Keycloak SSO + ID 토큰 서명 직접 재검증 | 2강 RSA · 6강 ECDSA |
+| A · 전자제품 쇼핑몰 | 쇼핑몰 DB 유출 → 배송지 · 연락처 노출 | ECDH 공유키 + AES-256-GCM (DB 에는 배송정보 암호문만) | 6강 p.9–10 |
+| A · 전자제품 쇼핑몰 | 주문 금액 조작, "그런 주문 안 했다" | 주문 조건 + 암호문 지문에 ECDSA 서명 | 6강 p.13–22 |
+| B · 디지털 중고거래 안전결제 | 돈 먼저? 코드 먼저? (선입금 먹튀) | ECDSA Adaptor Signature + Escrow | 7강 |
+| B · 디지털 중고거래 안전결제 | 이미 쓴 코드 · 가짜 코드로 바꿔치기 | 상품 SHA-256 commitment 선공개 | 3강 |
 
 ## 시스템 구성
 
@@ -16,8 +27,8 @@
           (ID 토큰: ES256)   │              │ (ID 토큰: RS256)
  ┌──────────────────────────┴───┐   ┌──────┴───────────────────────────┐
  │ Service A (localhost:5001)    │   │ Service B (localhost:5002)        │
- │ ECDSA 서명 게시판             │   │ Adaptor Signature 공정 교환 마켓  │
- │ secp256k1 ECDSA 직접 구현     │   │ Buyer ↔ Seller Agent ↔ Escrow    │
+ │ 전자제품 쇼핑몰               │   │ 디지털 중고거래 안전결제          │
+ │ 배송정보 ECDH + 주문서 ECDSA  │   │ Adaptor Signature + commitment    │
  └───────────────────────────────┘   └───────────────────────────────────┘
                      ▲  같은 브라우저 = 같은 Keycloak SSO 세션  ▲
 ```
@@ -38,6 +49,8 @@ python3 -m venv .venv && .venv/bin/pip install flask authlib requests cryptograp
 scripts/run_all.sh          # Keycloak 실행 → realm/client/user 자동 설정 → 서비스 A·B 실행
 .venv/bin/pytest -q         # 암호 모듈 단위 테스트 (강의 예제 숫자 포함)
 .venv/bin/python scripts/capture.py   # SSO 검증 시나리오 자동 실행 + 화면 캡처 (Chrome 필요)
+.venv/bin/python scripts/record_videos.py   # 슬라이드 7·8·9 시연 영상 녹화 (videos/raw/)
+.venv/bin/python scripts/render_videos.py   # 자막 · 주소창 · 이동 경로를 합성해 videos/*.mp4 생성 (ffmpeg 필요)
 scripts/stop_all.sh         # 전체 중지
 ```
 
@@ -64,21 +77,24 @@ Keycloak 설정은 `scripts/setup_keycloak.py` 가 Admin REST API 로 만든다(
 | B 의 RS256 ID 토큰 직접 검증 | ✅ |
 | A 로그아웃 후 A·B 모두 다시 로그인 요구 | ✅ |
 | 새 브라우저 세션에서 로그인 요구, 다른 사용자(bob)로 SSO | ✅ |
-| A: 글 변조 시 ECDSA 검증 실패 | ✅ |
-| B: Adaptor 7단계 완료, t 복원, 결과물 복호화 / 위조 R 거부 / pre-signature 제출 거부 | ✅ |
+| A: 배송정보 ECDH 암호화 → 판매자만 복호화, 주문서 ECDSA 서명 유효 | ✅ |
+| A: 배송정보 암호문 1 bit 변조 / 주문 금액 조작 → GCM 복호화 실패 + 서명 실패 | ✅ |
+| B: Adaptor 7단계 완료, t 복원, 기프티콘 코드 복호화, commitment 일치 / 위조 R 거부 / pre-signature 제출 거부 | ✅ |
 
 ## 서비스 기능
 
-### Service A · ECDSA 서명 게시판
-- 로그인한 사용자마다 secp256k1 키 쌍(d, Q = dG)을 만든다.
-- 글을 쓰면 `m = {id, author_sub, content, created_at}` 를 SHA-256 으로 해시해 **직접 구현한 ECDSA** 로 서명한다.
-- 글 상세 화면에서 서명 생성·검증의 중간값(e, r, s, w, u₁, u₂, X, v)을 보여 준다. "본문 변조" 버튼을 누르면 서명은 그대로이고 본문만 바뀌어 검증이 실패한다.
-- "교재 예제" 화면에서 6강 E23(1,1) ECDSA 예제를 같은 코드로 다시 계산한다.
+### Service A · 전자제품 쇼핑몰 (6강)
+- 상품(노트북 · 이어폰 · 모니터)을 고르고 수량과 배송 정보(받는 사람 · 전화 · 주소 · 요청)를 입력해 주문한다.
+- **ECDH**: `S = d_U·Q_S` (주문자 개인키 × 판매자 공개키) → `K = SHA-256(x_S)` → **AES-256-GCM** 으로 배송 정보를 암호화. AAD 로 주문 번호 · 주문자 · 상품 · 금액을 묶는다.
+- **ECDSA**: `m = {주문#, 주문자, 상품, 수량, 금액, SHA-256(nonce‖C), 시각}` 에 서명 (encrypt-then-sign).
+- "쇼핑몰 DB" 화면은 운영자 · 공격자 시점(암호문만), "판매자 화면"은 판매자가 `S = d_S·Q_U` 로 복호화해 송장을 만드는 시점.
+- 주문 상세 화면에서 ECDH · 서명 검증 중간값을 보여 주고, "암호문 1 bit 변조", "금액 1/10 조작" 버튼으로 공격을 시연한다.
+- "교재 예제" 화면에서 6강 E23(1,1) ECDH · ECDSA 예제를 같은 코드로 다시 계산한다.
 
-### Service B · Adaptor Signature 공정 교환 마켓 (7강)
-- 로그인한 사용자가 Buyer(Client Agent), 서버의 Seller Agent 🤖 가 Seller, Escrow 가 Ideal System 역할을 한다.
-- ① Escrow 예치 → ② Seller 가 T = tG 전달 → ③ Buyer PreSign (R = kT, ŝ = k⁻¹(e + rd)) → ④ Seller PreVerify (ŝK = eG + rQ, π_DLEQ) 후 t 로 암호화한 결과물 전달 → ⑤ Seller Adapt (s = ŝt⁻¹) 제출 → ⑥ Escrow 가 일반 ECDSA 로 검증하고 대금 지급, s 공개 → ⑦ Buyer Extract (t = ŝs⁻¹) 후 복호화.
-- 공격 시연: Seller 가 t 없이 ŝ 를 그대로 제출하면 Escrow 가 거부, Buyer 가 R 을 위조하면 PreVerify 에서 거부.
+### Service B · 디지털 중고거래 안전결제 (7강)
+- 판매자가 기프티콘 · 모바일 티켓 · 게임 아이템 코드 같은 중고 디지털 상품을 팔고, 상품의 SHA-256 commitment 를 미리 공개한다.
+- ① Escrow 예치 → ② 판매자가 T = tG 전달 → ③ 구매자 PreSign (R = kT, ŝ = k⁻¹(e + rd)) → ④ 판매자 PreVerify (ŝK = eG + rQ, π_DLEQ) 후 t 로 암호화한 키 전달 → ⑤ Adapt (s = ŝt⁻¹) 제출 → ⑥ Escrow 가 일반 ECDSA 로 검증하고 대금 지급, s 공개 → ⑦ 구매자 Extract (t = ŝs⁻¹) 후 복호화, commitment 비교.
+- 공격 시연: 판매자가 t 없이 ŝ 를 그대로 제출하면 Escrow 가 거부, 구매자가 R 을 위조하면 PreVerify 에서 거부 · 환불.
 
 ### 공통 · Keycloak ID 토큰을 직접 구현한 코드로 재검증
 - A 의 ES256 토큰: P-256 곡선 위에서 직접 구현한 ECDSA Verify 로 확인 (6강).
@@ -89,6 +105,8 @@ Keycloak 설정은 `scripts/setup_keycloak.py` 가 Admin REST API 로 만든다(
 ```
 common/ec.py           타원곡선 연산 (덧셈·두 배·스칼라 곱), secp256k1 · P-256 · E23(1,1)
 common/ecdsa.py        ECDSA KeyGen / Sign / Verify (6강 공식)
+common/e2e.py          ECDH 공유키 + AES-256-GCM 암호화 (6강 p.9–10)
+common/protocol.py     쇼핑몰 A 주문서 서명 메시지 m 과 AAD 형식
 common/adaptor.py      ECDSA Adaptor Signature: PreSign / PreVerify / Adapt / Extract + π_DLEQ
 common/jwt_inspect.py  ID 토큰 서명을 직접 구현한 ECDSA / RSA 로 재검증
 common/oidc.py         Keycloak OIDC 연동 (login, callback, logout, front-channel logout)

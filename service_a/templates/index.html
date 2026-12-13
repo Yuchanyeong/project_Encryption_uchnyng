@@ -1,12 +1,19 @@
 {% extends "base.html" %}
 {% block content %}
 <div class="card hero">
-  <h1>Service A · ECDSA 서명 게시판</h1>
-  <p style="margin:0">Keycloak SSO 로 로그인한 사용자가 글을 쓰면, 작성자 고유의 <b>secp256k1 개인키로 ECDSA 서명</b>을 붙여 저장합니다.
-  누구나 작성자의 공개키로 서명을 검증할 수 있고, 저장된 글이 한 글자라도 바뀌면 검증이 실패합니다. <span class="lect">(6강 Applied Elliptic Curve)</span></p>
+  <h1>Service A · 전자제품 쇼핑몰</h1>
+  <p style="margin:0">쇼핑몰 DB 에는 고객의 이름 · 전화번호 · 배송지가 쌓입니다. 이 DB 가 유출되면 개인정보가 그대로 새어 나갑니다.
+    서비스 A 는 <b>배송 정보를 판매자(배송센터)만 열 수 있게 암호화</b>하고, <b>주문서에 전자서명</b>을 붙여 금액 조작과 주문 부인을 막습니다.</p>
+  <table style="margin-top:12px;background:#fff">
+    <tr><th>문제</th><th>해결</th></tr>
+    <tr><td>쇼핑몰 DB 유출 → 배송지 · 연락처 노출</td><td><b>ECDH 공유키 + AES-256-GCM</b> → DB 에는 배송정보 암호문만</td></tr>
+    <tr><td>주문 금액 조작, "그런 주문 안 했다"</td><td><b>ECDSA 서명</b> (주문 조건 + 암호문 지문) → 조작 시 검증 실패</td></tr>
+  </table>
   <p style="margin:12px 0 0">
-    <a class="btn" href="/board">서명 게시판 ({{ n_posts }}개 글, 내 글 {{ n_mine }}개)</a>
-    <a class="btn ghost" href="/wallet">내 서명 키 보기</a>
+    <a class="btn" href="/shop" id="go-shop">상품 보기</a>
+    <a class="btn ghost" href="/orders">내 주문 ({{ n_mine }})</a>
+    <a class="btn ghost" href="/seller">판매자 화면</a>
+    <a class="btn ghost" href="/admin/db">쇼핑몰 DB 보기 ({{ n_all }}건)</a>
     <a class="btn ghost" href="http://localhost:5002/">서비스 B 로 이동 (SSO 확인)</a>
   </p>
 </div>

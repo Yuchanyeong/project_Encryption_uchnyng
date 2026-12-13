@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card hero">
+  <h1>📮 판매자(배송센터) 화면</h1>
+  <p style="margin:0">판매자는 자기 개인키 d_S 로 배송 정보를 복호화해 송장을 만듭니다. 주문서 서명이 유효한 주문만 출고합니다.
+    <span class="lect">(실습용: 판매자 키도 같은 서버에 있지만, 쇼핑몰 DB 에는 암호문만 저장됨)</span></p>
+</div>
+<div class="card" id="seller-table">
+  <table>
+    <tr><th>주문</th><th>상품</th><th>금액</th><th>받는 사람 · 주소 (복호화)</th><th>서명</th><th>출고</th></tr>
+    {% for o, p, dec, ship, ok in rows %}
+    <tr><td><a href="/orders/{{ o.id }}">#{{ o.id }}</a></td><td>{{ p.icon }} {{ p.name }} ×{{ o.qty }}</td><td>{{ won(o.total) }}</td>
+      <td>{% if ship %}<b>{{ ship.name }}</b> · {{ ship.phone }}<br>{{ ship.address }}{% else %}<span class="bad">✘ 복호화 실패</span>{% endif %}</td>
+      <td>{% if ok %}<span class="ok">✅</span>{% else %}<span class="bad">❌</span>{% endif %}</td>
+      <td>{% if ok and ship %}<span class="ok">출고 가능</span>{% else %}<span class="bad">보류</span>{% endif %}</td></tr>
+    {% else %}<tr><td colspan="6" class="muted">주문이 없습니다.</td></tr>{% endfor %}
+  </table>
+</div>
+{% endblock %}

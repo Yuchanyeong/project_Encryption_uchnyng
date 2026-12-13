@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card">
+  <h2>📦 내 주문</h2>
+  <table>
+    <tr><th>#</th><th>상품</th><th>수량</th><th>금액</th><th>저장된 배송정보</th><th>주문서 서명</th></tr>
+    {% for o, p, ok in rows %}
+    <tr><td><a href="/orders/{{ o.id }}">{{ o.id }}</a></td><td>{{ p.icon }} {{ p.name }}</td><td>{{ o.qty }}</td>
+      <td>{{ won(o.total) }}</td>
+      <td><a href="/orders/{{ o.id }}"><code>🔒 {{ hx(o.ct, 10) }}</code></a></td>
+      <td>{% if ok %}<span class="ok">✅ 유효</span>{% else %}<span class="bad">❌ 위조/변조</span>{% endif %}</td></tr>
+    {% else %}
+    <tr><td colspan="6" class="muted">주문이 없습니다. <a href="/shop">상품</a>을 주문해 보세요.</td></tr>
+    {% endfor %}
+  </table>
+</div>
+{% endblock %}

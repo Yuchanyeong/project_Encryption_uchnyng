@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card hero">
+  <h1>주문 #{{ o.id }} · {{ p.icon }} {{ p.name }} ×{{ o.qty }} <span class="tag">{{ o.buyer }}</span>
+    {% if o.tampered %}<span class="tag" style="background:#fdecec;color:#c62828">공격자가 DB 조작</span>{% endif %}</h1>
+  <p style="margin:0">주문 금액 <b>{{ won(o.total) }}</b></p>
+  <p style="margin:8px 0 0" id="verify-result">
+    {% if dec.ok %}<span class="ok">🔓 판매자 복호화 성공</span>{% else %}<span class="bad">🔒 복호화 실패</span> ({{ dec.reason }}){% endif %}
+    &nbsp;·&nbsp;
+    {% if v.valid %}<span class="ok">✅ 주문서 서명 검증 성공</span>{% else %}<span class="bad">❌ 주문서 서명 검증 실패</span> ({{ v.reason }}){% endif %}
+  </p>
+</div>
+
+<div class="grid">
+  <div class="card" id="db-view">
+    <h2>🗄️ 쇼핑몰 DB 에 저장된 것 <span class="lect">운영자 · 공격자 시점</span></h2>
+    <table>
+      <tr><th>주문 조건</th><td>{{ p.name }} ×{{ o.qty }} · {{ won(o.total) }}</td></tr>
+      <tr><th>배송정보 nonce</th><td><code>{{ o.nonce }}</code></td></tr>
+      <tr><th>배송정보 암호문</th><td><code>{{ hx(o.ct, 40) }}</code></td></tr>
+      <tr><th>AAD</th><td><code>order#{{ o.id }}|…|{{ o.product_id }}|{{ o.total }}</code><br>
+        <span class="lect">암호화는 안 하지만 GCM 태그로 묶임 → 다른 주문으로 옮기거나 금액을 바꾸면 복호화 실패</span></td></tr>
+      <tr><th>이름 · 전화 · 주소</th><td class="bad">평문 저장하지 않음</td></tr>
+    </table>
+  </div>
+  <div class="card" id="seller-view">
+    <h2>📮 판매자(배송센터) 시점 · 복호화</h2>
+    <table>
+      <tr><th>S = d_S · Q_U</th><td><code>{{ ph(dec.S) }}</code></td></tr>
+      <tr><th>K = SHA-256(x_S)</th><td><code>{{ hx(dec.key, 10) }}</code></td></tr>
+      {% if ship %}
+      <tr><th>받는 사람</th><td id="plaintext"><b>{{ ship.name }}</b></td></tr>
+      <tr><th>전화번호</th><td><b>{{ ship.phone }}</b></td></tr>
+      <tr><th>주소</th><td><b>{{ ship.address }}</b></td></tr>
+      <tr><th>요청</th><td><b>{{ ship.memo }}</b></td></tr>
+      {% else %}
+      <tr><th>복호화 결과</th><td id="plaintext" class="bad">✘ {{ dec.reason }}</td></tr>
+      {% endif %}
+    </table>
+  </div>
+</div>
+
+<div class="grid">
+  <div class="card" id="ecdh-steps">
+    <h2>① ECDH 공유키 <span class="tag">주문자 ↔ 판매자</span></h2>
+    <table>
+      <tr><th>주문자 공개키 Q_U = d_U·G</th><td><code>{{ ph(o.Q) }}</code></td></tr>
+      <tr><th>판매자 공개키 Q_S = d_S·G</th><td><code>{{ ph(Q_S) }}</code></td></tr>
+      {% if user_side %}
+      <tr><th>주문자 계산 S = d_U·Q_S</th><td><code>{{ ph(user_side.S) }}</code></td></tr>
+      <tr><th>판매자 계산 S = d_S·Q_U</th><td><code>{{ ph(dec.S) }}</code></td></tr>
+      <tr><th>같은 점인가?</th><td>{% if user_side.S == dec.S %}<span class="ok">✔ d_U·(d_S·G) = d_S·(d_U·G)</span>{% else %}<span class="bad">✘</span>{% endif %}</td></tr>
+      {% endif %}
+      <tr><th>쇼핑몰 DB 가 아는 것</th><td>Q_U, Q_S, 암호문뿐 → S 를 구하려면 ECDLP 를 풀어야 함</td></tr>
+    </table>
+  </div>
+  <div class="card" id="sig-steps">
+    <h2>② 주문서 ECDSA 서명 검증 <span class="tag">encrypt-then-sign</span></h2>
+    <table>
+      <tr><th>m (서명 대상)</th><td><code>{{ v.m }}</code></td></tr>
+      <tr><th>SHA-256(nonce‖C)</th><td><code>{{ hx(ct_hash, 10) }}</code></td></tr>
+      <tr><th>(r, s)</th><td><code>r={{ hx(o.r, 8) }}<br>s={{ hx(o.s, 8) }}</code></td></tr>
+      <tr><th>w, u₁, u₂</th><td><code>{{ hx(v.w, 6) if v.w is defined else '-' }}, {{ hx(v.u1, 6) if v.u1 is defined else '-' }}, {{ hx(v.u2, 6) if v.u2 is defined else '-' }}</code></td></tr>
+      <tr><th>X = u₁G + u₂Q_U</th><td><code>x₁={{ hx(v.X[0], 8) if v.X else 'O' }}</code></td></tr>
+      <tr><th>x₁ mod n == r ?</th><td>{% if v.valid %}<span class="ok">같음 → Accept: {{ o.buyer }} 가 이 금액 · 이 배송정보로 주문했음</span>{% else %}<span class="bad">다름 → Reject</span>{% endif %}</td></tr>
+    </table>
+  </div>
+</div>
+
+<div class="card">
+  <h2>🕵️ 공격 시뮬레이션: 쇼핑몰 DB 를 장악한 공격자</h2>
+  <p class="muted">공격자는 저장된 값을 바꿀 수 있지만, 주문자 개인키 d_U 가 없어 새 서명을 만들 수 없고, 공유키 K 가 없어 새 배송정보 암호문을 만들 수 없습니다.</p>
+  <form method="post" action="/orders/{{ o.id }}/tamper" style="display:inline">
+    <input type="hidden" name="what" value="ct"><button class="btn warn" id="tamper-ct">배송정보 암호문 1 bit 변조</button></form>
+  <form method="post" action="/orders/{{ o.id }}/tamper" style="display:inline">
+    <input type="hidden" name="what" value="total"><button class="btn warn" id="tamper-total">금액을 1/10 로 조작</button></form>
+  {% if o.tampered %}
+  <form method="post" action="/orders/{{ o.id }}/tamper" style="display:inline">
+    <input type="hidden" name="what" value="restore"><button class="btn ghost" id="restore">원래대로 복구</button></form>
+  {% endif %}
+  <table style="margin-top:12px">
+    <tr><th>조작</th><th>복호화 (AES-GCM 태그)</th><th>서명 (ECDSA)</th></tr>
+    <tr><td>배송정보 암호문 1 bit</td><td>실패: 태그 불일치</td><td>실패: SHA-256(C) 가 달라짐</td></tr>
+    <tr><td>주문 금액</td><td>실패: AAD 가 달라짐</td><td>실패: m 의 total 이 달라짐</td></tr>
+  </table>
+</div>
+{% endblock %}

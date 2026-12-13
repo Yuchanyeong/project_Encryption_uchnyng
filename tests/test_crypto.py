@@ -142,3 +142,47 @@ def test_p256_matches_cryptography_library():
     r, s = decode_dss_signature(priv.sign(msg, cec.ECDSA(hashes.SHA256())))
     e = int.from_bytes(hashlib.sha256(msg).digest(), "big") % P256.n
     assert ecdsa.verify(P256, (nums.x, nums.y), e, r, s)["valid"]
+
+
+# ---------- ECDH 종단간 암호화 (6강 p.9–10) ----------
+from common import e2e, protocol  # noqa: E402
+from common.ec import E23_1_1, SECP256K1  # noqa: E402
+
+
+def test_ecdh_lecture_small_curve():
+    """교재 곡선 E23(1,1): n_A·P_B == n_B·P_A."""
+    T = E23_1_1
+    PA, PB = mul(T, 3, T.G), mul(T, 5, T.G)
+    assert mul(T, 3, PB) == mul(T, 5, PA) == mul(T, 15 % T.n, T.G)
+
+
+def test_e2e_roundtrip_and_tamper():
+    C = SECP256K1
+    dU, QU = ecdsa.keygen(C)
+    dA, QA = ecdsa.keygen(C)
+    aad = protocol.order_aad(1, "sub-u", "laptop", 1290000)
+    enc = e2e.encrypt(C, dU, QA, "인천시 연수구 아카데미로 119", aad)
+    dec = e2e.decrypt(C, dA, QU, enc["nonce"], enc["ct"], aad)
+    assert dec["ok"] and dec["plaintext"] == "인천시 연수구 아카데미로 119"
+    assert dec["S"] == enc["S"]                      # d_U·Q_A == d_A·Q_U
+    # 암호문 1 bit 변조 → GCM 태그 실패
+    bad = bytearray(bytes.fromhex(enc["ct"])); bad[0] ^= 1
+    assert not e2e.decrypt(C, dA, QU, enc["nonce"], bad.hex(), aad)["ok"]
+    # AAD(금액) 변조 → 실패
+    aad2 = protocol.order_aad(1, "sub-u", "laptop", 129000)
+    assert not e2e.decrypt(C, dA, QU, enc["nonce"], enc["ct"], aad2)["ok"]
+    # 제3자 키 → 실패
+    dX, _ = ecdsa.keygen(C)
+    assert not e2e.decrypt(C, dX, QU, enc["nonce"], enc["ct"], aad)["ok"]
+
+
+def test_order_signature_binds_total_and_ciphertext():
+    C = SECP256K1
+    dU, QU = ecdsa.keygen(C)
+    m = protocol.order_message(1, "sub-u", "laptop", 1, 1290000, "00" * 12, "ab" * 20, 1)
+    sig = ecdsa.sign(C, dU, ecdsa.hash_to_int(C, m))
+    assert ecdsa.verify(C, QU, ecdsa.hash_to_int(C, m), sig["r"], sig["s"])["valid"]
+    m_price = protocol.order_message(1, "sub-u", "laptop", 1, 129000, "00" * 12, "ab" * 20, 1)
+    m_ct = protocol.order_message(1, "sub-u", "laptop", 1, 1290000, "00" * 12, "ac" * 20, 1)
+    for mm in (m_price, m_ct):
+        assert not ecdsa.verify(C, QU, ecdsa.hash_to_int(C, mm), sig["r"], sig["s"])["valid"]

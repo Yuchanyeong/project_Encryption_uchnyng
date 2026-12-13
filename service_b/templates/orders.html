@@ -3,7 +3,7 @@
 <div class="card">
   <h2>📦 내 주문</h2>
   <table>
-    <tr><th>#</th><th>결과물</th><th>가격</th><th>진행</th><th>상태</th><th>시각</th></tr>
+    <tr><th>#</th><th>상품</th><th>가격</th><th>진행</th><th>상태</th><th>시각</th></tr>
     {% for o in orders %}
     <tr><td>{{ o.id }}</td><td><a href="/orders/{{ o.id }}">{{ o.product.icon }} {{ o.product.name }}</a>
       {% if o.mode == 'forged_R' %}<span class="tag" style="background:#fdecec;color:#c62828">위조 R</span>{% endif %}</td>

@@ -11,3 +11,13 @@ docs/*.pdf
 
 # PPT 빌드 중간 파일
 presentation/_build/
+# 시연 영상 녹화 원본 프레임 (mp4 만 올림)
+videos/raw/
+
+# 실습용 키 저장소 (개인키 포함)
+data/
+# 이전 버전 캡처·템플릿
+screenshots/_old_v1/
+service_a/templates/_old_v1/
+_old_v2/
+screenshots/_old_v2/
