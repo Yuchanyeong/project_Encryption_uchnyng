@@ -21,3 +21,17 @@ screenshots/_old_v1/
 service_a/templates/_old_v1/
 _old_v2/
 screenshots/_old_v2/
+
+# 발표 자료 · 과제 작업 파일 (저장소에는 코드만 올림)
+presentation/
+videos/
+screenshots/
+Claude outputs/
+docs/
+HANDOFF.md
+CLAUDE.md
+test.py
+scripts/build_ppt.py
+scripts/pptx_math.py
+scripts/record_videos.py
+scripts/render_videos.py

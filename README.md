@@ -57,7 +57,7 @@ scripts/stop_all.sh    # 중지
 common/      타원곡선 · ECDH · ECDSA · Adaptor Signature 구현, Keycloak 연동
 service_a/   서비스 A (쇼핑몰)
 service_b/   서비스 B (중고거래)
-scripts/     실행 · Keycloak 설정 · 발표 자료 생성
+scripts/     실행 · 중지 · Keycloak 설정
 tests/       암호 모듈 테스트
 ```
 

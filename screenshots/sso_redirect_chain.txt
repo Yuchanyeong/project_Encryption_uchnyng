@@ -1,5 +1,0 @@
-302  http://localhost:5002/
-302  http://localhost:5002/login?next=/
-302  http://localhost:8080/realms/crypto-sso/protocol/openid-connect/auth?response_type=code&client_id=service-b&redirect_uri=http%3A%2F%2Flocalhost%3A5002%2Fcallback&scope=openid+profile+email&state=j0KmVe8sGMJ51Q6XLKJEqnqdlXz5qS&nonce=XjjFofqRnc9lTWfURdvE&code_challenge=ladPmEUqI2UfxKyu8_-jBxmDd3xKj3wRzekGSE7QhSQ&code_challenge_method=S256
-302  http://localhost:5002/callback?state=j0KmVe8sGMJ51Q6XLKJEqnqdlXz5qS&session_state=BOFYNc7OIAEZerCC93xQjir6&iss=http%3A%2F%2Flocalhost%3A8080%2Frealms%2Fcrypto-sso&code=a39b33e8-f561-dad0-ce4c-5b04a9740d32.BOFYNc7OIAEZerCC93xQjir6.0e33af08-6c6b-47be-8ccf-e15b0716dbf2
-200  http://localhost:5002/
